@@ -6,6 +6,7 @@ public class JobResponseDTO {
     private String company;
     private double salary;
     private String location;
+    private Integer recruiterId;
 
     public int getId() {
         return id;
@@ -45,5 +46,13 @@ public class JobResponseDTO {
 
     public void setLocation(String location) {
         this.location = location;
+    }
+
+    public Integer getRecruiterId() {
+        return recruiterId;
+    }
+
+    public void setRecruiterId(Integer recruiterId) {
+        this.recruiterId = recruiterId;
     }
 }

@@ -10,17 +10,41 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import com.arshiya.jobportal.entity.Recruiter;
+import com.arshiya.jobportal.repository.RecruiterRepository;
+import com.arshiya.jobportal.exception.RecruiterNotFoundException;
+
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-
+import com.arshiya.jobportal.exception.JobNotFoundException;
 @Service
 public class JobService {
     @Autowired
     private  JobRepository jobRepository;     //link to repository
-    public Job addJob(Job job){       //method
-        return jobRepository.save(job);
+    @Autowired
+    private RecruiterRepository recruiterRepository;
+    public JobResponseDTO addJob(JobDTO jobDTO) {
+
+        Recruiter recruiter = recruiterRepository
+                .findById(jobDTO.getRecruiterId())
+                .orElseThrow(() -> new RecruiterNotFoundException(
+                        "Recruiter not found with ID: "
+                                + jobDTO.getRecruiterId()));
+
+        Job job = new Job();
+
+        job.setTitle(jobDTO.getTitle());
+        job.setCompany(jobDTO.getCompany());
+        job.setSalary(jobDTO.getSalary());
+        job.setLocation(jobDTO.getLocation());
+
+        job.setRecruiter(recruiter);
+
+        Job savedJob = jobRepository.save(job);
+
+        return convertToDTO(savedJob);
     }
     public List<JobResponseDTO> getAllJobs() {
 
@@ -34,18 +58,21 @@ public class JobService {
 
         return responseList;
     }
-    public Optional<JobResponseDTO> getJobById(Integer id) {
+    public JobResponseDTO getJobById(Integer id) {
 
-        Optional<Job> job = jobRepository.findById(id);
+        Job job = jobRepository.findById(id)
+                .orElseThrow(() -> new JobNotFoundException(
+                        "Job not found with ID: " + id));
 
-        if (job.isPresent()) {
-            return Optional.of(convertToDTO(job.get()));
-        }
-
-        return Optional.empty();
+        return convertToDTO(job);
     }
-    public void deleteJob(Integer id){
-        jobRepository.deleteById(id);
+    public void deleteJob(Integer id) {
+
+        Job job = jobRepository.findById(id)
+                .orElseThrow(() -> new JobNotFoundException(
+                        "Job not found with ID: " + id));
+
+        jobRepository.delete(job);
     }
     public Job updateJob(Integer id, Job updatedJob) {
 
@@ -62,7 +89,7 @@ public class JobService {
 
         return null;
     }
-    public JobResponseDTO convertToDTO(Job job) {
+    private JobResponseDTO convertToDTO(Job job) {
 
         JobResponseDTO dto = new JobResponseDTO();
 
@@ -72,27 +99,32 @@ public class JobService {
         dto.setSalary(job.getSalary());
         dto.setLocation(job.getLocation());
 
-        return dto;
-    }
-    public Optional<JobResponseDTO> updateJob(Integer id, JobDTO jobDTO) {
-
-        Optional<Job> optionalJob = jobRepository.findById(id);
-
-        if (optionalJob.isPresent()) {
-
-            Job job = optionalJob.get();
-
-            job.setTitle(jobDTO.getTitle());
-            job.setCompany(jobDTO.getCompany());
-            job.setSalary(jobDTO.getSalary());
-            job.setLocation(jobDTO.getLocation());
-
-            Job updatedJob = jobRepository.save(job);
-
-            return Optional.of(convertToDTO(updatedJob));
+        if (job.getRecruiter() != null) {
+            dto.setRecruiterId(job.getRecruiter().getId());
         }
 
-        return Optional.empty();
+        return dto;
     }
+    public JobResponseDTO updateJob(Integer id, JobDTO jobDTO) {
 
+        Job job = jobRepository.findById(id)
+                .orElseThrow(() -> new JobNotFoundException(
+                        "Job not found with ID: " + id));
+
+        Recruiter recruiter = recruiterRepository
+                .findById(jobDTO.getRecruiterId())
+                .orElseThrow(() -> new RecruiterNotFoundException(
+                        "Recruiter not found with ID: "
+                                + jobDTO.getRecruiterId()));
+
+        job.setTitle(jobDTO.getTitle());
+        job.setCompany(jobDTO.getCompany());
+        job.setSalary(jobDTO.getSalary());
+        job.setLocation(jobDTO.getLocation());
+        job.setRecruiter(recruiter);
+
+        Job updatedJob = jobRepository.save(job);
+
+        return convertToDTO(updatedJob);
+    }
 }
